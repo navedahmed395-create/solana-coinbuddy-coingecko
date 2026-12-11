@@ -1,0 +1,68 @@
+import { chromium } from 'playwright';
+import fs from 'fs';
+const URL = 'https://coinbuddy-sol.netlify.app/';
+const BONK = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const opts = { viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] };
+const W = (p, s, t = 150000) => p.waitForSelector(s, { timeout: t });
+{ // warm cache so the recording is not waiting on public rate limits
+  const c = await b.newContext(opts); const p = await c.newPage();
+  await p.goto(URL); await W(p, '#feed .card');
+  for (const k of ['movers', 'fresh', 'deep']) { await p.goto(URL + '#/feed/' + k); await W(p, '#feed .card'); }
+  await p.goto(URL + '#/coin/' + BONK); await W(p, '#coin .verdict');
+  await p.goto(URL + '#/feed/fresh'); await W(p, '#feed .card'); const h = await p.getAttribute('#feed .card >> nth=0', 'href'); fs.writeFileSync('fresh.txt', h);
+  await p.goto(URL + h); await W(p, '#coin .verdict, #coin .err');
+  await p.goto(URL + '#/feed'); await W(p, '#feed .card'); await p.fill('#q', 'bonk'); await W(p, '#results a.res');
+  await p.goto(URL + '#/wallet/CebN5WGQ4jvEPvsVU4EoHEpgzq1VV7AbicfhtW4xC9iM'); await W(p, '#wout .sheet, #wout .err');
+  await p.evaluate(() => localStorage.removeItem('coinbuddy/v1/p:watch'));
+  await p.goto(URL + '#/feed');
+  await c.storageState({ path: 'state.json' }); await c.close(); console.log('warm done');
+}
+const fresh = fs.readFileSync('fresh.txt', 'utf8');
+fs.rmSync('vid', { recursive: true, force: true });
+const ctx = await b.newContext({ ...opts, storageState: 'state.json', recordVideo: { dir: 'vid', size: { width: 1280, height: 720 } } });
+const p = await ctx.newPage();
+p.on('dialog', (d) => d.dismiss());
+const t0 = Date.now();
+await p.goto(URL); await W(p, '#feed .card'); await p.waitForTimeout(600);
+fs.writeFileSync('ready.txt', String((Date.now() - t0) / 1000));
+const setup = async () => { await p.addStyleTag({ content: '#cap{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;max-width:1000px;width:max-content;z-index:99999;background:rgba(43,29,20,.93);color:#fff;font:700 21px system-ui,sans-serif;padding:12px 22px;border-radius:16px;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;line-height:1.3;box-shadow:0 6px 24px rgba(0,0,0,.25)} #toast{bottom:auto!important;top:76px}' });
+  await p.evaluate(() => { if (!document.getElementById('cap')) { const d = document.createElement('div'); d.id = 'cap'; document.body.appendChild(d); }
+    window.__scroll = (y, ms) => new Promise((r) => { const s = scrollY, t = performance.now(); const f = (n) => { let k = Math.min(1, (n - t) / ms); k = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; scrollTo(0, s + (y - s) * k); k < 1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); }); };
+await setup();
+const cap = (t) => p.evaluate((t) => { const d = document.getElementById('cap'); if (!t) { d.style.opacity = 0; return; } d.textContent = t; d.style.opacity = 1; }, t);
+const to = (y, ms = 1400) => p.evaluate(([y, ms]) => window.__scroll(y, ms), [y, ms]);
+const at = (sel, off = -80) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect().top + scrollY : 0; }, sel).then((y) => Math.max(0, y + off));
+const hold = (s) => p.waitForTimeout(s * 1000);
+
+await cap('CoinBuddy: heard about a Solana coin? Get a straight answer in plain English'); await hold(5.5);
+await cap('Live feed of what is moving on Solana, from CoinGecko on-chain data. No sign-up, no key'); await hold(5);
+await cap('Each card: live price, 24h move, a sparkline, a $1K cash-out light and a one-line takeaway'); await to(260, 1500); await hold(5.5);
+await to(0, 900);
+await cap('Filter pills: Biggest Movers…'); await p.click('.pills a:nth-child(2)'); await W(p, '#feed .card'); await hold(3.5);
+await cap('…Fresh Launches (pools opened minutes ago)…'); await p.click('.pills a:nth-child(3)'); await W(p, '#feed .card'); await hold(3.5);
+await cap('…and Deeper Pools, where everyday amounts trade cleanly'); await p.click('.pills a:nth-child(4)'); await W(p, '#feed .card'); await hold(3.5);
+await cap('A friend says "buy BONK"? Search by name, symbol or paste a mint'); await p.click('.pills a:nth-child(1)'); await W(p, '#feed .card');
+await p.click('#q'); await p.keyboard.type('bonk', { delay: 140 }); await W(p, '#results a.res'); await hold(2.5);
+const has = await p.$('#results a.res[href$="' + BONK + '"]');
+if (has) await has.click(); else await p.evaluate((m) => { location.hash = '#/coin/' + m; }, BONK);
+await W(p, '#coin .verdict'); await hold(0.8);
+await cap('The "Before you buy" card: one verdict, live price, and the CoinGecko aggregate price'); await hold(5.5);
+await cap('How old is it, and can I cash out $100 or $1,000? Traffic lights from real pool liquidity'); await to(await at('#coin .sheet:nth-child(2)'), 1400); await hold(6);
+await cap('Vibe & risk check: buy vs sell balance, swings, pool depth, mint/freeze authority, top holders'); await to(await at('.checks'), 1400); await hold(6.5);
+await cap('One tap copies a plain-English summary to paste into the group chat'); await p.click('#copy'); await hold(4);
+await cap('Save it to your watchlist with the star'); await to(0, 1000); await p.click('.verdict .star'); await hold(3);
+await cap('What if? $50, $100, $500 or any amount: -50%, +25%, 2× or back to its recent high, after fees and slip'); await to(await at('.whatif'), 1500); await hold(2); await p.click('.amts button[data-amt="500"]'); await hold(3.5);
+await p.fill('.whatif .amt', '2500'); await hold(1); await cap('Real liquidity reality check: the numbers shrink when the pool is thin'); await hold(4.5);
+await cap('Compare a coin launched minutes ago: the card says it straight'); await p.evaluate((h) => { location.hash = h; }, fresh); await W(p, '#coin .verdict, #coin .err'); await hold(5);
+await to(await at('#coin .sheet:nth-child(3)'), 1400); await hold(5);
+await cap('Your watchlist lives on this device and refreshes live prices'); await p.click('.tabs a[data-v="watch"]'); await W(p, '#wl .card'); await hold(3);
+await p.click('#wl details summary'); await hold(4);
+await cap('Wallet health check: read-only. Paste an address, connect Phantom/Solflare, or try a public example'); await p.click('.tabs a[data-v="wallet"]'); await hold(4);
+await p.click('#ex'); await W(p, '#wout .sheet, #wout .err'); await hold(1);
+await cap('SOL and SPL balances read from Solana, priced live with CoinGecko. Nothing is ever signed'); await hold(5);
+await cap('Dust, spam and hard-to-sell long-tail holdings are flagged in plain English'); await to(await at('#wout .sheet:nth-child(2)'), 1500); await hold(6);
+await to(0, 1500); await cap('CoinBuddy: live on Netlify, open source on GitHub. Data powered by CoinGecko API'); await hold(5);
+await cap(null); await hold(0.6);
+console.log('total', (Date.now() - t0) / 1000);
+const v = p.video(); await ctx.close(); console.log(await v.path()); await b.close();

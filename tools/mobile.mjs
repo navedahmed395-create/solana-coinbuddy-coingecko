@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const URL = process.argv[2] || 'https://coinbuddy-sol.netlify.app/';
+const b = await chromium.launch({ channel: 'chrome', headless: true });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const ov = () => p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+const out = {};
+await p.goto(URL); await p.waitForSelector('#feed .card', { timeout: 150000 }); out.cards = await p.locator('#feed .card').count(); out.feedOverflow = await ov();
+await p.screenshot({ path: '../docs/screenshot-mobile-feed.png' });
+await p.goto(URL + '#/coin/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'); await p.waitForSelector('#coin .verdict', { timeout: 150000 }); await p.waitForTimeout(500); out.coinOverflow = await ov();
+await p.screenshot({ path: '../docs/screenshot-mobile-coin.png' });
+await p.tap('.tabs a[data-v="wallet"]'); await p.waitForSelector('#ex'); await p.tap('#ex'); await p.waitForSelector('#wout .sheet, #wout .err', { timeout: 150000 });
+out.wallet = (await p.locator('#wout').innerText()).slice(0, 200).replace(/\s+/g, ' '); out.walletOverflow = await ov();
+await p.screenshot({ path: '../docs/screenshot-mobile-wallet.png' });
+console.log(JSON.stringify(out), 'ERRORS', errs.length, errs.slice(0, 5));
+await b.close();

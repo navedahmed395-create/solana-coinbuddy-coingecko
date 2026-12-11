@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CoinBuddy: plain-English Solana coin guide &amp; wallet health check</title>
+<meta name="description" content="Heard about a Solana coin? Get a jargon-free before-you-buy check, a live feed, a what-if calculator and a read-only wallet health check. Live CoinGecko data.">
+<meta name="theme-color" content="#fff6ea">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><a class="brand" href="#/feed"><img src="icon.svg" alt="" width="30" height="30"><span>Coin<b>Buddy</b></span></a><div id="status" class="status" aria-live="polite"></div></header>
+<main id="view"></main>
+<footer class="foot-note">
+<p>Data <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">powered by CoinGecko API</a> and <a href="https://www.geckoterminal.com/solana/pools" target="_blank" rel="noopener">GeckoTerminal</a>. Wallet balances read from public Solana RPC. Cash-out and what-if numbers are estimates (0.3% fee per swap, constant-product price slip). Not financial advice.</p>
+</footer>
+<nav class="tabs"><a href="#/feed" data-v="feed"><span>🔥</span>Feed</a><a href="#/watch" data-v="watch"><span>★</span>Watchlist</a><a href="#/wallet" data-v="wallet"><span>👛</span>Wallet check</a></nav>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

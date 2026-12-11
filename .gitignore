@@ -1,0 +1,9 @@
+node_modules/
+tools/node_modules
+tools/vid/
+tools/state.json
+*.mp4
+.env
+.netlify/
+tools/fresh.txt
+tools/ready.txt
